@@ -1,0 +1,74 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# Databases & Cache
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+solar_weather_cache.json
+active_tle_cache.txt
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Environment Secret Files (Critical Security)
+.env
+.env.*
+!.env.template
+!.env.example
+
+# IDE & OS Files
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*~
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Frontend Node Modules & Production Builds
+node_modules/
+orbitguard-frontend/node_modules/
+orbitguard-frontend/dist/
+orbitguard-frontend/.env*
+!orbitguard-frontend/.env.template
+!orbitguard-frontend/.env.example
+
+# Logs
+*.log
+logs/
