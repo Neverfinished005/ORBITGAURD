@@ -16,32 +16,43 @@ if os.path.exists(TEST_DB_FILE):
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{TEST_DB_FILE}"
 
 from backend.main import app
+from backend.db.connection import get_db
 from backend.db.models import Base, Satellite, ConjunctionEvent, ComplianceFiling
 from backend.services.compliance_generator import generate_compliance_brief, compile_pdf_document
 
 client = TestClient(app)
 
 @pytest.fixture(scope="module", autouse=True)
-def setup_test_database():
+def setup_test_database(tmp_path_factory):
     """
     Setup temporary test SQLite database with seed conjunction data.
+
+    The app picks its database once, at first import, so in a full run it may be
+    using another test file's. Point it at this file's own database instead, and work
+    in a temp folder so generated PDFs never touch backend/storage.
     """
     import asyncio
-    test_db_url = f"sqlite+aiosqlite:///{TEST_DB_FILE}"
+    work_dir = tmp_path_factory.mktemp("compliance")
+    old_cwd = os.getcwd()
+    os.chdir(work_dir)
+    test_db_url = f"sqlite+aiosqlite:///{work_dir / TEST_DB_FILE}"
     engine = create_async_engine(test_db_url, echo=False)
     
+    AsyncSessionLocal = async_sessionmaker(
+        bind=engine,
+        class_=AsyncSession,
+        expire_on_commit=False
+    )
+
+    async def _test_db():
+        async with AsyncSessionLocal() as session:
+            yield session
+
     async def _init():
         # 1. Create tables
         async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.drop_all)
             await conn.run_sync(Base.metadata.create_all)
-            
-        AsyncSessionLocal = async_sessionmaker(
-            bind=engine,
-            class_=AsyncSession,
-            expire_on_commit=False
-        )
-        
+
         # 2. Insert mock seed data
         async with AsyncSessionLocal() as session:
             sat = Satellite(
@@ -73,13 +84,11 @@ def setup_test_database():
             await session.commit()
 
     asyncio.run(_init())
+    app.dependency_overrides[get_db] = _test_db
     yield
+    app.dependency_overrides.pop(get_db, None)
     asyncio.run(engine.dispose())
-    if os.path.exists(TEST_DB_FILE):
-        try:
-            os.remove(TEST_DB_FILE)
-        except Exception:
-            pass
+    os.chdir(old_cwd)
 
 def test_generate_compliance_brief_fallback():
     """
